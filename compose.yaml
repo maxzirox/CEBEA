@@ -1,7 +1,31 @@
 services:
+  contact-api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: cebea-contact-api:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      SMTP_HOST: ${SMTP_HOST:?Configura SMTP_HOST en el archivo .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:?Configura SMTP_USER en el archivo .env}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Configura SMTP_PASSWORD en el archivo .env}
+      MAIL_FROM: ${MAIL_FROM:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:http').get('http://127.0.0.1:3000/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
   cebea:
     build: .
     image: cebea-web:latest
     restart: unless-stopped
+    depends_on:
+      contact-api:
+        condition: service_healthy
     ports:
-      - "${APP_PORT:-8080}:80"
+      - "${APP_PORT:-7070}:80"

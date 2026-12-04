@@ -1,62 +1,95 @@
 # CEBEA Transporte y Servicios
 
-Sitio estático servido con Nginx en Docker. No requiere instalar Node.js ni
-compilar la página.
+Sitio web estático servido con Nginx y una API Node.js independiente para
+enviar las consultas del formulario a `contacto@cebea.cl` por SMTP.
 
-## Prueba local sin Docker
+## Estructura
 
-Requisito: Python 3. Desde esta carpeta, ejecuta:
+- `index.html`: contenido y estructura de la página.
+- `assets/css/styles.css`: estilos.
+- `assets/js/app.js`: navegación, animaciones y envío del formulario.
+- `api/`: endpoint de contacto, validación y envío SMTP.
+- `nginx.conf`: publicación web y proxy privado a la API.
+
+## Configuración SMTP
+
+El envío requiere una cuenta/casilla y credenciales SMTP válidas del proveedor
+que administra el correo de `cebea.cl`. La casilla destinataria está fijada en
+`contacto@cebea.cl`; `MAIL_FROM` debe ser una dirección autorizada por el
+proveedor SMTP. El alojamiento de la casilla y los registros DNS (MX, SPF y
+DKIM) se configuran con el proveedor del dominio, no en esta aplicación.
+
+1. Copia `.env.example` a `.env`.
+2. Completa `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`,
+   `SMTP_PASSWORD` y `MAIL_FROM` con los datos del proveedor. No compartas ni
+   publiques el archivo `.env`.
+3. Inicia los servicios:
 
 ```powershell
-py -m http.server 8000
+docker compose up -d
 ```
 
-Abre [http://localhost:8000/CEBEA%20Transporte%20y%20Servicios.html](http://localhost:8000/CEBEA%20Transporte%20y%20Servicios.html).
-Detén el servidor con `Ctrl+C`.
+Abre [http://localhost:7070](http://localhost:7070). Si ese puerto está
+ocupado, cambia `APP_PORT` en `.env`.
 
-## Prueba local con Docker
-
-Requisitos: Docker Engine y Docker Compose.
-
-Desde esta carpeta, ejecuta:
+La API verifica el acceso SMTP al iniciar. Si la configuración o autenticación
+falla, revisa los registros con:
 
 ```powershell
-docker compose up --build
+docker compose logs contact-api
 ```
 
-Abre [http://localhost:8080](http://localhost:8080). Para detenerlo, pulsa
-`Ctrl+C` y luego ejecuta:
+### Iniciar el sitio sin Docker
+
+Con Node.js 22.9 o superior y el archivo `.env` en la raíz del proyecto:
+
+```powershell
+cd api
+npm ci
+npm start
+```
+
+`npm start` carga automáticamente el archivo `.env` de la carpeta raíz. Las
+variables ya definidas en el entorno tienen prioridad sobre las del archivo.
+Abre [http://localhost:3000](http://localhost:3000) para usar el sitio y el
+formulario; si configuras `PORT`, utiliza ese puerto. Si una contraseña
+contiene `#`, colócala entre comillas en `.env`.
+
+Para detener los servicios:
 
 ```powershell
 docker compose down
 ```
 
-El puerto local predeterminado es `8080`. Si está ocupado, puedes elegir otro:
+## Pruebas
+
+Con Node.js 22 o superior:
 
 ```powershell
-$env:APP_PORT = "8081"
-docker compose up --build
+cd api
+npm ci
+npm test
 ```
 
-En ese caso, abre `http://localhost:8081`.
+La prueba visual estática puede servirse con `py -m http.server 8000`, pero en
+ese modo no se ejecuta la API y el formulario no envía correos.
 
-## Despliegue en el servidor
+## Despliegue
 
-Copia esta carpeta completa al servidor y, desde ella, ejecuta:
+Copia el proyecto al servidor y configura allí el archivo `.env` con las
+credenciales SMTP. Luego ejecuta:
+
+```sh
+docker compose up -d
+```
+
+Accede mediante `http://IP_DEL_SERVIDOR:7070` y permite el puerto TCP 7070 en
+el firewall. Más adelante, configura el proxy inverso para que apunte al puerto
+publicado. No publiques el servicio `contact-api` directamente.
+
+Compose construye las imágenes si todavía no existen. Después de modificar los
+archivos del proyecto, reconstruye las imágenes para aplicar los cambios:
 
 ```sh
 docker compose up -d --build
 ```
-
-El sitio quedará disponible en el puerto `8080` del servidor. Para usar otro
-puerto, configura la variable `APP_PORT` antes de iniciar Compose. Asegúrate de
-que el puerto esté permitido en el firewall o enlázalo a tu proxy inverso.
-
-Para actualizar la página, reemplaza `CEBEA Transporte y Servicios.html` y
-vuelve a ejecutar `docker compose up -d --build`.
-
-## Notas
-
-- El formulario de cotización abre WhatsApp; no guarda envíos en el servidor.
-- La página usa Google Fonts cuando hay conexión a Internet y fuentes locales
-  como alternativa.
