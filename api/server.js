@@ -13,8 +13,13 @@ const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const publicFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['/robots.txt', ['robots.txt', 'text/plain; charset=utf-8']],
+  ['/sitemap.xml', ['sitemap.xml', 'application/xml; charset=utf-8']],
   ['/assets/css/styles.css', ['assets/css/styles.css', 'text/css; charset=utf-8']],
   ['/assets/js/app.js', ['assets/js/app.js', 'text/javascript; charset=utf-8']],
+  ['/assets/images/header-truck.webp', ['assets/images/header-truck.webp', 'image/webp']],
+  ['/assets/images/favicon.png', ['assets/images/favicon.png', 'image/png']],
+  ['/assets/images/logo-cebea.png', ['assets/images/logo-cebea.png', 'image/png']],
 ]);
 
 class RequestError extends Error {

@@ -8,6 +8,7 @@ RUN npm ci --omit=dev
 COPY --chown=node:node api/ ./
 COPY --chown=node:node index.html /app/index.html
 COPY --chown=node:node assets/ /app/assets/
+COPY --chown=node:node robots.txt sitemap.xml /app/
 
 ENV NODE_ENV=production
 USER node

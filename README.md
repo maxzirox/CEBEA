@@ -8,6 +8,8 @@ enviar las consultas del formulario a `contacto@cebea.cl` por SMTP.
 - `index.html`: contenido y estructura de la página.
 - `assets/css/styles.css`: estilos.
 - `assets/js/app.js`: navegación, animaciones y envío del formulario.
+- `assets/images/`: camión del encabezado, favicon y logo para buscadores.
+- `robots.txt` y `sitemap.xml`: directivas de rastreo y mapa del sitio.
 - `api/`: endpoint de contacto, validación y envío SMTP.
 - `nginx.conf`: publicación web y proxy privado a la API.
 
@@ -93,3 +95,16 @@ archivos del proyecto, reconstruye las imágenes para aplicar los cambios:
 ```sh
 docker compose up -d --build
 ```
+
+## Google y buscadores
+
+La URL canónica del sitio es `https://www.cebea.cl/`. Configura en el proxy
+redirecciones permanentes desde HTTP y desde el dominio sin `www` hacia esa
+URL. Después del despliegue, verifica la propiedad en Google Search Console y
+envía `https://www.cebea.cl/sitemap.xml` desde la sección Sitemaps. Usa la
+inspección de URL para solicitar el rastreo de la página principal.
+
+El favicon está en `/assets/images/favicon.png` y el logo en
+`/assets/images/logo-cebea.png`. Google decide cuándo rastrear, indexar y
+mostrar la página y el favicon; estos cambios no garantizan una posición ni
+aparición inmediata en los resultados.

@@ -86,6 +86,45 @@ test('serves the page and public assets without exposing private files', async (
   assert.equal((await fetch(`${address}/api/server.js`)).status, 404);
 });
 
+test('publishes crawlable SEO metadata and square logo assets', async (context) => {
+  const server = createContactServer({}, 'web@cebea.cl');
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  context.after(() => new Promise((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve());
+  }));
+  const address = `http://127.0.0.1:${server.address().port}`;
+  const html = await (await fetch(`${address}/`)).text();
+
+  assert.match(html, /<meta name="description" content="[^"]+">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/www\.cebea\.cl\/">/);
+  assert.match(html, /<link rel="icon"[^>]+href="\/assets\/images\/favicon\.png">/);
+  const structuredData = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(structuredData);
+  const organization = JSON.parse(structuredData[1]);
+  assert.equal(organization.url, 'https://www.cebea.cl/');
+  assert.equal(organization.logo, 'https://www.cebea.cl/assets/images/logo-cebea.png');
+
+  const robots = await fetch(`${address}/robots.txt`);
+  assert.equal(robots.status, 200);
+  assert.match(await robots.text(), /Sitemap: https:\/\/www\.cebea\.cl\/sitemap\.xml/);
+  const sitemap = await fetch(`${address}/sitemap.xml`);
+  assert.equal(sitemap.status, 200);
+  assert.match(await sitemap.text(), /<loc>https:\/\/www\.cebea\.cl\/<\/loc>/);
+
+  for (const [path, size] of [
+    ['/assets/images/favicon.png', 48],
+    ['/assets/images/logo-cebea.png', 512],
+  ]) {
+    const response = await fetch(`${address}${path}`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^image\/png/);
+    const png = Buffer.from(await response.arrayBuffer());
+    assert.equal(png.readUInt32BE(16), size);
+    assert.equal(png.readUInt32BE(20), size);
+  }
+  assert.equal((await fetch(`${address}/assets/images/header-truck.webp`)).status, 200);
+});
+
 test('contact endpoint sends a validated message through the mail transport', async (context) => {
   let sentMessage;
   const server = createContactServer({
